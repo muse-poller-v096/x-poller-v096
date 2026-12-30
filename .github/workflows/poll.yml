@@ -1,0 +1,26 @@
+name: poll
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 poll.py
+      - name: notify and save state
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f new_posts.md ]; then
+            gh issue create --title "[poller] new post" --body-file new_posts.md
+            rm new_posts.md
+          fi
+          git config user.name poller
+          git config user.email poller@example.com
+          git add state.json
+          git diff --cached --quiet || (git commit -m "update state" && git push)
